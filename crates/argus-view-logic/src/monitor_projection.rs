@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 use std::time::Instant;
 
-use argus_core::monitors::{DeskStyle, Metric, Reading, Thresholds, ValueFormat};
+use argus_core::monitors::{
+    Decimals, DeskStyle, Metric, Reading, TaskbarSize, Thresholds, ValueFormat,
+};
 use argus_core::tr;
 use serde_json::Value;
 
@@ -1144,6 +1146,25 @@ fn recent_key(reading: &str, part: usize) -> String {
     format!("{reading}#{part}")
 }
 
+/// The format the taskbar monitor's values are written in at `size`:
+/// the chosen one, except at the quarter tier, whose readings are written
+/// briefly whatever was chosen (rates by their unit's first letter,
+/// percents without their sign, no decimals) — at that scale the full
+/// writing would take the room the tier exists to save. The saved format
+/// itself is never changed, and averaging carries over.
+pub fn written_format(format: &ValueFormat, size: TaskbarSize) -> ValueFormat {
+    if size == TaskbarSize::Quarter {
+        ValueFormat {
+            brief: true,
+            bare: true,
+            decimals: Decimals::None,
+            ..*format
+        }
+    } else {
+        *format
+    }
+}
+
 /// Writes the values of `gauges` as the taskbar's `format` says. The
 /// figures of sample `seq` are kept in `recent` first, once per sample
 /// (none for a preview), so that a format averaging the latest samples
@@ -1521,12 +1542,25 @@ pub fn pair_level(gauge: &Gauge, index: usize) -> Level {
 
 // ---- Desktop monitor grouping & text pieces -------------------------------------
 
-/// The panel's width in each style, logical pixels.
-pub fn panel_width(style: DeskStyle) -> f32 {
-    match style {
+/// The panel's width in each style at each size, logical pixels. The
+/// compact tiers have their own widths: a straight quarter of the list's
+/// 264 px would leave no room for a name and its value, so the quarter
+/// tier stops at 120 px and shows text rows alone (its curves and gauges
+/// fall back to that form, as the taskbar's styles fall back to labels).
+pub fn panel_width(style: DeskStyle, size: TaskbarSize) -> f32 {
+    let base = match style {
         DeskStyle::List => 264.,
         DeskStyle::Curves => 280.,
         DeskStyle::Gauges => 320.,
+    };
+    match size {
+        TaskbarSize::Half => match style {
+            DeskStyle::List => 150.,
+            DeskStyle::Curves => 160.,
+            DeskStyle::Gauges => 180.,
+        },
+        TaskbarSize::Quarter => 120.,
+        _ => base * size.factor(),
     }
 }
 
@@ -1602,6 +1636,31 @@ pub fn pieces(text: &str) -> Vec<(String, bool)> {
 mod tests {
     use super::*;
     use crate::taskbar_layout::Tone as TaskbarTone;
+
+    #[test]
+    fn the_panel_narrows_with_the_compact_tiers_and_stops_at_its_floor() {
+        assert_eq!(panel_width(DeskStyle::List, TaskbarSize::Medium), 264.);
+        assert_eq!(panel_width(DeskStyle::List, TaskbarSize::Half), 150.);
+        assert_eq!(panel_width(DeskStyle::Gauges, TaskbarSize::Half), 180.);
+        // The quarter tier is one width whatever the style: text rows.
+        for style in [DeskStyle::List, DeskStyle::Curves, DeskStyle::Gauges] {
+            assert_eq!(panel_width(style, TaskbarSize::Quarter), 120.);
+        }
+    }
+
+    #[test]
+    fn only_the_quarter_tier_writes_its_values_briefly() {
+        let chosen = ValueFormat {
+            average: 2,
+            ..ValueFormat::default()
+        };
+        assert_eq!(written_format(&chosen, TaskbarSize::Half), chosen);
+        let quarter = written_format(&chosen, TaskbarSize::Quarter);
+        assert!(quarter.brief && quarter.bare);
+        assert_eq!(quarter.decimals, Decimals::None);
+        // Averaging is the reader's choice, not the tier's.
+        assert_eq!(quarter.average, 2);
+    }
     use argus_core::hardware::{
         BatteryStats, CpuPower, CpuSensors, DiskInfo, DiskStats, GpuInfo, GpuStats, Hardware,
         NicInfo, NicStats,

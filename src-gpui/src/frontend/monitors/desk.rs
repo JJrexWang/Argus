@@ -3,7 +3,7 @@
 //! readings to a group, as a list, curves or gauges; or a strip along a
 //! screen edge, wrapping between groups where the display is too narrow.
 use super::*;
-use crate::settings::{DeskGrouping, DeskLayout, DeskStyle};
+use crate::settings::{DeskGrouping, DeskLayout, DeskStyle, TaskbarSize};
 use gpui_kit::component::{ActiveTheme, ThemeMode};
 use gpui_kit::gpui::ceil_to_device_pixel;
 use std::cell::{Cell, RefCell};
@@ -20,6 +20,7 @@ pub(in crate::frontend) struct Drawn<'a> {
     pub curves: &'a [Curve],
     pub style: DeskStyle,
     pub grouping: DeskGrouping,
+    pub size: TaskbarSize,
     pub spots: Option<Spots>,
 }
 
@@ -391,7 +392,7 @@ pub(in crate::frontend) fn panel(
             }));
     }
     // The room inside a group, for the names before bars.
-    let inner = width.unwrap_or(panel_width(shown.style)) - 32.;
+    let inner = width.unwrap_or(panel_width(shown.style, shown.size)) - 32.;
     let grouping = shown.grouping;
     let container = match grouping {
         DeskGrouping::Cards => div().p(px(6.)).gap(px(6.)),

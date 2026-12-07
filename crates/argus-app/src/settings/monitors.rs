@@ -28,6 +28,9 @@ pub struct DesktopMonitorPatch {
     pub layout: Option<DeskLayout>,
     pub style: Option<DeskStyle>,
     pub grouping: Option<DeskGrouping>,
+    pub size: Option<TaskbarSize>,
+    /// The family to set the text in; empty follows the interface font.
+    pub font: Option<String>,
     pub topmost: Option<bool>,
     pub locked: Option<bool>,
     pub click_through: Option<bool>,
@@ -59,6 +62,12 @@ impl DesktopMonitorPatch {
         }
         if newer.grouping.is_some() {
             self.grouping = newer.grouping;
+        }
+        if newer.size.is_some() {
+            self.size = newer.size;
+        }
+        if newer.font.is_some() {
+            self.font = newer.font;
         }
         if newer.topmost.is_some() {
             self.topmost = newer.topmost;
@@ -95,6 +104,12 @@ impl DesktopMonitorPatch {
         }
         if let Some(grouping) = self.grouping {
             monitor.grouping = grouping;
+        }
+        if let Some(size) = self.size {
+            monitor.size = size;
+        }
+        if let Some(font) = self.font {
+            monitor.font = font_family(&font).unwrap_or_default();
         }
         if let Some(topmost) = self.topmost {
             monitor.topmost = topmost;

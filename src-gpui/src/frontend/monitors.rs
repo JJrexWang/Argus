@@ -546,12 +546,13 @@ impl Render for DeskMonitor {
                 )
             }
             DeskLayout::Panel => {
-                let width = desk::panel_width(settings.style);
+                let width = desk::panel_width(settings.style, settings.size);
                 let shown = Drawn {
                     gauges: &self.gauges,
                     curves: &self.curves,
                     style: settings.style,
                     grouping: settings.grouping,
+                    size: settings.size,
                     spots: Some(spots.clone()),
                 };
                 (width, desk::panel(&shown, Some(width), &p, window, cx))
@@ -846,8 +847,9 @@ impl Desktop {
                             &view.settings,
                             AWAY,
                             AWAY,
-                            (desk::panel_width(view.settings.style) * window.scale_factor()).round()
-                                as i32,
+                            (desk::panel_width(view.settings.style, view.settings.size)
+                                * window.scale_factor())
+                            .round() as i32,
                             (120. * window.scale_factor()).round() as i32,
                         );
                         window.bounds_changed(cx);
@@ -878,6 +880,7 @@ impl Desktop {
             taskbar.swapped.clone(),
         );
         let mut shown = self.monitor_gauges(&metrics);
+        let format = written_format(&format, taskbar.size);
         write_values(
             &mut shown,
             &format,
@@ -1182,7 +1185,7 @@ impl Desktop {
     /// written as the latest sample alone.
     fn preview_groups(&self, readings: &[Reading]) -> Vec<crate::shell::TaskbarGroup> {
         let monitor = &self.held.settings.taskbar_monitor;
-        let format = preview_format(&monitor.format);
+        let format = written_format(&preview_format(&monitor.format), monitor.size);
         let mut shown = self.preview_gauges(readings);
         write_values(&mut shown, &format, &mut Recent::default(), None);
         with_swapped(
@@ -1383,6 +1386,7 @@ impl Desktop {
         let swapped = monitor.swapped.clone();
         let family = monitor.font.clone();
         let mut shown = self.preview_gauges(&metrics);
+        let format = written_format(&format, monitor.size);
         write_values(&mut shown, &format, &mut Recent::default(), None);
         let mut group = with_swapped(
             with_names(taskbar_groups(&shown, None), &shown, &names),
@@ -1589,6 +1593,7 @@ impl Desktop {
             curves: &curves,
             style,
             grouping: desktop.grouping,
+            size: desktop.size,
             spots: None,
         };
         div()

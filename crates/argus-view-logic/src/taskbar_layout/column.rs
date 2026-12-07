@@ -21,8 +21,8 @@
 //! taskbar narrower than 32 px (at 100 %) shows nothing.
 use super::{
     Cell, Fonts, Group, Layout, Lit, Look, Mark, Paint, Pill, Reserve, Run, Shade, Shape, Spot,
-    Style, Target, Tile, Tone, curve_paint, figure, figure_width, font_size, held, keys,
-    label_value_paint, size_scale, split, value_paint,
+    Style, Target, TaskbarSize, Tile, Tone, curve_paint, figure, figure_width, font_size, held,
+    keys, label_value_paint, size_scale, split, value_paint,
 };
 use std::time::Instant;
 
@@ -59,7 +59,12 @@ pub fn lay_out_column(
     if let Some((reserve, now)) = reserve.as_mut() {
         reserve.start(layout.font, *now);
     }
-    let style = look.style;
+    // The quarter tier is labels here too, as on a horizontal taskbar.
+    let style = if look.size == TaskbarSize::Quarter {
+        Style::Labels
+    } else {
+        look.style
+    };
     let (key, reserve) = match style {
         Style::Labels => ("column-labels", reserve),
         Style::Figures => ("column-figures", reserve),

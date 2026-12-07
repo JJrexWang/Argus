@@ -657,7 +657,7 @@ pub fn font_size(scale: f32) -> i32 {
 /// follow a lower or higher one within bounds, so that they fill its
 /// height rather than leave it empty around small text.
 pub fn size_scale(height: i32, scale: f32) -> f32 {
-    scale * (height as f32 / (48. * scale)).clamp(0.85, 1.25)
+    scale * (height as f32 / (48. * scale)).clamp(0.25, 1.25)
 }
 
 /// A value's figure and its unit: "12.4" and " MB/s", the unit drawn
@@ -864,7 +864,15 @@ pub fn lay_out_within(
     room: i32,
 ) -> Layout {
     let low = height < (36. * scale).round() as i32;
-    let style = if low { Style::Labels } else { look.style };
+    // The quarter tier is labels in one row whatever style was chosen, as
+    // on a taskbar too low for two rows: the other styles keep nothing of
+    // their shape at that scale.
+    let quarter = look.size == TaskbarSize::Quarter;
+    let style = if low || quarter {
+        Style::Labels
+    } else {
+        look.style
+    };
     let bar_scale = scale;
     let scale = size_scale(height, scale) * look.size.factor();
     let mut layout = Layout {
@@ -884,7 +892,7 @@ pub fn lay_out_within(
             groups,
             scale,
             bar_scale,
-            low,
+            low || quarter,
             look,
             fonts,
             reserve,
@@ -2061,6 +2069,33 @@ mod tests {
         assert_eq!(size_scale(72, 1.5), 1.5);
         assert_eq!(size_scale(56, 1.), 56. / 48.);
         assert_eq!(size_scale(100, 1.), 1.25);
+        // The compact tiers follow a short taskbar down to a quarter.
+        assert_eq!(size_scale(12, 1.), 0.25);
+    }
+
+    #[test]
+    fn the_quarter_tier_is_labels_in_one_row_at_the_text_floor() {
+        let groups = vec![single("CPU", "37%"), single("MEM", "62%")];
+        let quarter = Look {
+            size: TaskbarSize::Quarter,
+            rows: 2,
+            ..look(Style::Curves)
+        };
+        let laid = lay_out(&groups, 48, 1., quarter, &Even, None);
+        // No curve tiles: the style fell back to labels, at 8 px.
+        assert!(laid.tiles.is_empty() && laid.pills.is_empty());
+        assert_eq!(laid.font, 8);
+        // One row: both readings' values share a baseline.
+        let values = values(&laid.runs);
+        assert_eq!(values.len(), 2);
+        assert_eq!(values[0].baseline, values[1].baseline);
+        // And it takes less room than the same readings at the half tier.
+        let half = Look {
+            size: TaskbarSize::Half,
+            ..look(Style::Labels)
+        };
+        let half_laid = lay_out(&groups, 48, 1., half, &Even, None);
+        assert!(laid.width < half_laid.width);
     }
 
     #[test]
