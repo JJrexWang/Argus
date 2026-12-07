@@ -1142,7 +1142,7 @@ impl Desktop {
     /// The desktop monitor: on or off, its metrics, how it sits among the
     /// other windows and how it answers the pointer.
     fn desktop_cards(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        use crate::settings::DesktopMonitorPatch;
+        use crate::settings::{DesktopMonitorPatch, TaskbarSize};
         let monitor = self.held.settings.desktop_monitor.clone();
         let command = "set_desktop_monitor";
         let mut toggle =
@@ -1239,6 +1239,32 @@ impl Desktop {
                 .collect(),
             cx,
         );
+        let size = self.segments(
+            "setting-desktopSize",
+            [
+                ("small", TaskbarSize::Small),
+                ("medium", TaskbarSize::Medium),
+                ("large", TaskbarSize::Large),
+                ("half", TaskbarSize::Half),
+                ("quarter", TaskbarSize::Quarter),
+            ]
+            .iter()
+            .map(|&(name, size)| {
+                (
+                    label(&format!("components.desktop.size.{name}")),
+                    None,
+                    FrontendAction::Invoke(crate::app_command::UiCommand::SetDesktopMonitor(
+                        DesktopMonitorPatch {
+                            size: Some(size),
+                            ..Default::default()
+                        },
+                    )),
+                    monitor.size == size,
+                )
+            })
+            .collect(),
+            cx,
+        );
         let panel = monitor.layout == DeskLayout::Panel;
         let style = panel.then(|| self.desk_style_card(monitor.style, window, cx));
         // Gauges are tiles: set apart already.
@@ -1300,6 +1326,14 @@ impl Desktop {
                 "components.desktop.layout.desc",
                 vec![layout],
             ),
+            self.setting_text(
+                "desktopSize",
+                "FontSizeIcon",
+                "components.desktop.size.title",
+                "components.desktop.size.desc",
+                vec![size],
+            ),
+            self.desktop_font_setting(cx),
         ];
         cards.extend(style);
         cards.extend(grouping);
@@ -1533,6 +1567,8 @@ impl Desktop {
                 ("small", TaskbarSize::Small),
                 ("medium", TaskbarSize::Medium),
                 ("large", TaskbarSize::Large),
+                ("half", TaskbarSize::Half),
+                ("quarter", TaskbarSize::Quarter),
             ]
             .iter()
             .map(|&(name, size_val)| {

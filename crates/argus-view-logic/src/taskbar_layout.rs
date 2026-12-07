@@ -892,7 +892,8 @@ pub fn lay_out_within(
             groups,
             scale,
             bar_scale,
-            low || quarter,
+            low,
+            quarter,
             look,
             fonts,
             reserve,
@@ -1082,13 +1083,14 @@ fn labels(
     scale: f32,
     bar_scale: f32,
     low: bool,
+    exact: bool,
     look: Look,
     fonts: &impl Fonts,
     mut reserve: Option<(&mut Reserve, Instant)>,
 ) -> i32 {
     let px = |logical: f32| (logical * scale).round() as i32;
     let (font, height) = (layout.font, layout.height);
-    let rows = if low {
+    let rows = if low || exact {
         1
     } else {
         look.rows.clamp(1, 2) as usize
@@ -1138,12 +1140,20 @@ fn labels(
             .zip(&values)
             .enumerate()
             .map(|(row, (((cell, _), name), value))| {
-                let room = held(
-                    &mut reserve,
-                    cell.kept("labels"),
-                    *value,
-                    fonts.width(&cell.widest, font, true),
-                );
+                // At the quarter tier a value keeps the room it takes
+                // now, not the widest it took lately or may take: the
+                // readings move as values change, which that tier
+                // accepts for the room it saves.
+                let room = if exact {
+                    *value
+                } else {
+                    held(
+                        &mut reserve,
+                        cell.kept("labels"),
+                        *value,
+                        fonts.width(&cell.widest, font, true),
+                    )
+                };
                 if tags[row].is_empty() {
                     room
                 } else {

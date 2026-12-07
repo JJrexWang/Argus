@@ -542,7 +542,7 @@ impl Render for DeskMonitor {
                 let room = self.room(scale);
                 (
                     room,
-                    desk::strip(&self.gauges, room, extent.clone(), &spots, &p, window, cx),
+                    desk::strip(&self.gauges, settings.size, room, extent.clone(), &spots, &p, window, cx),
                 )
             }
             DeskLayout::Panel => {
@@ -553,6 +553,7 @@ impl Render for DeskMonitor {
                     style: settings.style,
                     grouping: settings.grouping,
                     size: settings.size,
+                    font: &settings.font,
                     spots: Some(spots.clone()),
                 };
                 (width, desk::panel(&shown, Some(width), &p, window, cx))
@@ -1594,6 +1595,7 @@ impl Desktop {
             style,
             grouping: desktop.grouping,
             size: desktop.size,
+            font: &desktop.font,
             spots: None,
         };
         div()

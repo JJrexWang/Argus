@@ -68,16 +68,19 @@ impl FontChange {
 enum FontTarget {
     Theme(FontRole),
     Taskbar,
+    Desktop,
 }
 
 impl FontTarget {
     /// The target's name in the dialog's arguments (`role`) and in control
     /// identifiers.
     const TASKBAR: &str = "taskbar";
+    const DESKTOP: &str = "desktop";
 
     fn of(args: &Value) -> Self {
         match args["role"].as_str() {
             Some(Self::TASKBAR) => Self::Taskbar,
+            Some(Self::DESKTOP) => Self::Desktop,
             name => Self::Theme(
                 name.and_then(FontRole::named)
                     .unwrap_or(FontRole::Interface),
@@ -89,6 +92,7 @@ impl FontTarget {
         match self {
             Self::Theme(role) => role.as_str(),
             Self::Taskbar => Self::TASKBAR,
+            Self::Desktop => Self::DESKTOP,
         }
     }
 
@@ -97,7 +101,7 @@ impl FontTarget {
     fn offers(self) -> FontRole {
         match self {
             Self::Theme(role) => role,
-            Self::Taskbar => FontRole::Interface,
+            Self::Taskbar | Self::Desktop => FontRole::Interface,
         }
     }
 
@@ -106,6 +110,7 @@ impl FontTarget {
         match self {
             Self::Theme(role) => theme::theme_font(role),
             Self::Taskbar => crate::shell::taskbar_default_family().into(),
+            Self::Desktop => theme::theme_font(FontRole::Interface),
         }
     }
 }
@@ -152,6 +157,11 @@ impl Desktop {
         self.font_card(FontTarget::Taskbar, cx)
     }
 
+    /// The card of the desktop monitor's family on the components page.
+    pub(in crate::frontend) fn desktop_font_setting(&self, cx: &mut Context<Self>) -> AnyElement {
+        self.font_card(FontTarget::Desktop, cx)
+    }
+
     /// Whether the font dialog is open for the taskbar monitor.
     pub(in crate::frontend) fn choosing_taskbar_font(&self) -> bool {
         self.overlay.modal.as_ref().is_some_and(|modal| {
@@ -167,6 +177,9 @@ impl Desktop {
             FontTarget::Taskbar => {
                 argus_core::monitors::font_family(&self.held.settings.taskbar_monitor.font)
             }
+            FontTarget::Desktop => {
+                argus_core::monitors::font_family(&self.held.settings.desktop_monitor.font)
+            }
         }
     }
 
@@ -174,7 +187,9 @@ impl Desktop {
     fn chosen_font(&self, target: FontTarget) -> Chosen {
         match target {
             FontTarget::Theme(role) => theme::chosen_font(role),
-            FontTarget::Taskbar => taskbar_chosen(&self.saved_font(target).unwrap_or_default()),
+            FontTarget::Taskbar | FontTarget::Desktop => {
+                taskbar_chosen(&self.saved_font(target).unwrap_or_default())
+            }
         }
     }
 
@@ -190,6 +205,14 @@ impl Desktop {
             FontTarget::Theme(role) => self.preference(role.key(), json!(name), window, cx),
             FontTarget::Taskbar => self.change_monitor(
                 MonitorPatch::Taskbar(crate::settings::TaskbarMonitorPatch {
+                    font: Some(name.unwrap_or_default()),
+                    ..Default::default()
+                }),
+                window,
+                cx,
+            ),
+            FontTarget::Desktop => self.change_monitor(
+                MonitorPatch::Desktop(crate::settings::DesktopMonitorPatch {
                     font: Some(name.unwrap_or_default()),
                     ..Default::default()
                 }),
@@ -223,6 +246,12 @@ impl Desktop {
                 "components.taskbar.font.desc",
                 "FontFamilyIcon",
             ),
+            FontTarget::Desktop => (
+                "desktopFont",
+                "components.desktop.font.title",
+                "components.desktop.font.desc",
+                "FontFamilyIcon",
+            ),
         };
         let chosen = self.chosen_font(target);
         let (shown, face) = match &chosen {
@@ -240,6 +269,7 @@ impl Desktop {
             Chosen::Unsuitable(name) => Some(match target {
                 FontTarget::Theme(_) => tr!("settings.appearance.fontUnsuitable", name = name),
                 FontTarget::Taskbar => tr!("components.taskbar.font.unsuitable", name = name),
+                FontTarget::Desktop => tr!("components.desktop.font.unsuitable", name = name),
             }),
             Chosen::Default | Chosen::Applied(_) => None,
         };
@@ -575,6 +605,7 @@ impl Desktop {
                                                 "settings.fonts.monoDesc"
                                             }
                                             FontTarget::Taskbar => "settings.fonts.taskbarDesc",
+                                            FontTarget::Desktop => "settings.fonts.desktopDesc",
                                         }),
                                     ),
                                 ),
@@ -756,7 +787,7 @@ impl Desktop {
             notes.push(label("settings.fonts.lacksScript"));
         }
         match target {
-            FontTarget::Theme(FontRole::Interface) | FontTarget::Taskbar => {
+            FontTarget::Theme(FontRole::Interface) | FontTarget::Taskbar | FontTarget::Desktop => {
                 if !tabular_digits(&face, window, cx) {
                     notes.push(label("settings.fonts.proportionalDigits"));
                 }
@@ -769,7 +800,7 @@ impl Desktop {
         }
         let lines: Vec<AnyElement> = match target {
             FontTarget::Taskbar => self.taskbar_sample(picked, window).into_iter().collect(),
-            FontTarget::Theme(FontRole::Interface) => vec![
+            FontTarget::Theme(FontRole::Interface) | FontTarget::Desktop => vec![
                 div()
                     .text_size(theme::font(15.))
                     .font_weight(theme::LABEL_WEIGHT)
