@@ -388,6 +388,14 @@ pub struct DesktopMonitor {
     pub layout: DeskLayout,
     pub style: DeskStyle,
     pub grouping: DeskGrouping,
+    /// The text's size, on the taskbar monitor's scale (the compact tiers
+    /// included); the desktop monitor had no size of its own before.
+    pub size: TaskbarSize,
+    /// The family its text is set in, named as the taskbar monitor's
+    /// `font`; empty follows the interface font. A value that does not
+    /// read (a hand edit) is the default too.
+    #[serde(deserialize_with = "lenient_monitor")]
+    pub font: String,
     /// It stays above other windows.
     pub topmost: bool,
     /// It cannot be dragged.
@@ -419,6 +427,8 @@ impl Default for DesktopMonitor {
             layout: DeskLayout::default(),
             style: DeskStyle::default(),
             grouping: DeskGrouping::default(),
+            size: TaskbarSize::default(),
+            font: String::new(),
             topmost: true,
             locked: false,
             click_through: false,
@@ -509,6 +519,12 @@ pub enum TaskbarSize {
     #[default]
     Medium,
     Large,
+    /// Compact tier: every monitor size at half scale.
+    Half,
+    /// Compact tier: every monitor size at quarter scale. Text keeps the
+    /// 8 px floor the layout applies, so the saving comes from the layout
+    /// (one row, short names, brief values), not from the glyphs alone.
+    Quarter,
 }
 
 impl TaskbarSize {
@@ -518,7 +534,15 @@ impl TaskbarSize {
             TaskbarSize::Small => 0.85,
             TaskbarSize::Medium => 1.,
             TaskbarSize::Large => 1.1,
+            TaskbarSize::Half => 0.5,
+            TaskbarSize::Quarter => 0.25,
         }
+    }
+
+    /// Whether this is one of the compact tiers (half or quarter), whose
+    /// layouts drop the roomier forms of the readings.
+    pub fn compact(self) -> bool {
+        matches!(self, TaskbarSize::Half | TaskbarSize::Quarter)
     }
 }
 
@@ -527,6 +551,8 @@ impl From<String> for TaskbarSize {
         match name.as_str() {
             "small" => TaskbarSize::Small,
             "large" => TaskbarSize::Large,
+            "half" => TaskbarSize::Half,
+            "quarter" => TaskbarSize::Quarter,
             _ => TaskbarSize::default(),
         }
     }
@@ -538,6 +564,8 @@ impl From<TaskbarSize> for String {
             TaskbarSize::Small => "small",
             TaskbarSize::Medium => "medium",
             TaskbarSize::Large => "large",
+            TaskbarSize::Half => "half",
+            TaskbarSize::Quarter => "quarter",
         }
         .into()
     }
@@ -774,10 +802,45 @@ where
 #[cfg(test)]
 mod tests {
     use super::{
-        Decimals, Limit, Metric, TaskbarMonitor, TaskbarStyle, Thresholds, ValueFormat,
-        font_family, taskbar_name, taskbar_names, taskbar_swapped,
+        Decimals, DesktopMonitor, Limit, Metric, TaskbarMonitor, TaskbarSize, TaskbarStyle,
+        Thresholds, ValueFormat, font_family, taskbar_name, taskbar_names, taskbar_swapped,
     };
     use std::collections::{BTreeMap, BTreeSet};
+
+    #[test]
+    fn the_compact_sizes_round_trip_by_name_and_scale_the_text() {
+        for (size, name, factor) in [
+            (TaskbarSize::Small, "small", 0.85),
+            (TaskbarSize::Medium, "medium", 1.),
+            (TaskbarSize::Large, "large", 1.1),
+            (TaskbarSize::Half, "half", 0.5),
+            (TaskbarSize::Quarter, "quarter", 0.25),
+        ] {
+            assert_eq!(String::from(size), name);
+            assert_eq!(TaskbarSize::from(name.to_owned()), size);
+            assert_eq!(size.factor(), factor);
+        }
+        assert!(TaskbarSize::Half.compact() && TaskbarSize::Quarter.compact());
+        assert!(!TaskbarSize::Medium.compact());
+        // A name this version does not know reads as the default.
+        assert_eq!(
+            TaskbarSize::from("tiny".to_owned()),
+            TaskbarSize::default()
+        );
+        // Both monitors keep the new tiers, and a desktop monitor written
+        // before they existed reads with the defaults.
+        let read = |size: serde_json::Value| -> DesktopMonitor {
+            serde_json::from_value(serde_json::json!({ "size": size })).unwrap()
+        };
+        assert_eq!(read(serde_json::json!("quarter")).size, TaskbarSize::Quarter);
+        assert_eq!(
+            read(serde_json::json!("half")).size,
+            TaskbarSize::Half
+        );
+        let old: DesktopMonitor = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert_eq!(old.size, TaskbarSize::default());
+        assert_eq!(old.font, "");
+    }
 
     #[test]
     fn a_font_is_kept_by_name_and_one_that_does_not_read_is_the_default() {

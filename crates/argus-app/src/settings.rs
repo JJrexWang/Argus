@@ -771,6 +771,8 @@ mod tests {
                 layout: DeskLayout::Strip,
                 style: DeskStyle::Curves,
                 grouping: DeskGrouping::Stripes,
+                size: TaskbarSize::Half,
+                font: "Cascadia Mono".into(),
                 topmost: false,
                 locked: true,
                 click_through: true,
