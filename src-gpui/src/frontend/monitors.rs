@@ -873,15 +873,16 @@ impl Desktop {
             self.monitors.recent = Recent::default();
             return;
         }
-        let (metrics, curves, format, names, swapped) = (
+        let (metrics, curves, format, names, swapped, size) = (
             taskbar.metrics.clone(),
             taskbar.style == TaskbarStyle::Curves,
             taskbar.format,
             taskbar.names.clone(),
             taskbar.swapped.clone(),
+            taskbar.size,
         );
         let mut shown = self.monitor_gauges(&metrics);
-        let format = written_format(&format, taskbar.size);
+        let format = written_format(&format, size);
         write_values(
             &mut shown,
             &format,

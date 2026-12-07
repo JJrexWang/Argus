@@ -892,7 +892,7 @@ pub(in crate::frontend) type Placed = Rc<RefCell<Vec<Option<Bounds<Pixels>>>>>;
 /// width and height it takes, and `spots` where each group is.
 pub(in crate::frontend) fn strip(
     gauges: &[Gauge],
-    size: TaskbarSize,
+    desk_size: TaskbarSize,
     room: f32,
     extent: Rc<Cell<Option<(f32, f32)>>>,
     spots: &Spots,
@@ -900,7 +900,7 @@ pub(in crate::frontend) fn strip(
     window: &Window,
     cx: &App,
 ) -> Div {
-    let faces = Faces::at(size);
+    let faces = Faces::at(desk_size);
     let ranges = groups(gauges);
     let placed: Placed = Rc::new(RefCell::new(vec![None; ranges.len()]));
     let line = p.stroke_strong;
