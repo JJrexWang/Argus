@@ -180,6 +180,20 @@
       "stripes": "Franjas de color",
       "rules": "Divisores"
     },
+    "size": {
+      "title": "Tamaño del texto",
+      "desc": "Tamaño del texto y el panel del monitor de escritorio; el tamaño cuarto muestra solo filas de texto.",
+      "small": "Pequeño",
+      "medium": "Mediano",
+      "large": "Grande",
+      "half": "Mitad",
+      "quarter": "Cuarto"
+    },
+    "font": {
+      "title": "Fuente",
+      "desc": "Fuente del texto del monitor de escritorio, independiente de la de la interfaz; si está vacía, sigue la de la interfaz.",
+      "unsuitable": "La fuente {name} no puede mostrar las lecturas. Se usa la fuente predeterminada."
+    },
     "topmost": {
       "title": "Siempre visible"
     },
@@ -252,7 +266,9 @@
       "desc": "Tamaño del texto, las tarjetas de curva y las cápsulas en la barra de tareas, en los cuatro estilos.",
       "small": "Pequeño",
       "medium": "Mediano",
-      "large": "Grande"
+      "large": "Grande",
+      "half": "Mitad",
+      "quarter": "Cuarto"
     },
     "opacity": {
       "title": "Opacidad",

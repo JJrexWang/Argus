@@ -180,6 +180,20 @@
       "stripes": "Color strips",
       "rules": "Dividers"
     },
+    "size": {
+      "title": "Text size",
+      "desc": "Size of the desktop monitor’s text and panel; the quarter size shows text rows only.",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "half": "Half",
+      "quarter": "Quarter"
+    },
+    "font": {
+      "title": "Font",
+      "desc": "Font for the desktop monitor’s text, set apart from the interface font; empty follows the interface font.",
+      "unsuitable": "The font {name} cannot show the readings. The default font is in use."
+    },
     "topmost": {
       "title": "Always on top"
     },
@@ -252,7 +266,9 @@
       "desc": "Size of text, curve tiles and capsules on the taskbar, across all four styles.",
       "small": "Small",
       "medium": "Medium",
-      "large": "Large"
+      "large": "Large",
+      "half": "Half",
+      "quarter": "Quarter"
     },
     "opacity": {
       "title": "Opacity",

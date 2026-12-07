@@ -180,6 +180,20 @@
       "stripes": "Farbstreifen",
       "rules": "Trennlinien"
     },
+    "size": {
+      "title": "Textgröße",
+      "desc": "Größe von Text und Panel des Desktop-Monitors; die Viertelgröße zeigt nur Textzeilen.",
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß",
+      "half": "Halb",
+      "quarter": "Viertel"
+    },
+    "font": {
+      "title": "Schriftart",
+      "desc": "Schriftart für den Text des Desktop-Monitors, getrennt von der Oberfläche; leer folgt sie der Oberflächenschrift.",
+      "unsuitable": "Die Schriftart {name} kann die Werte nicht anzeigen. Die Standardschrift wird verwendet."
+    },
     "topmost": {
       "title": "Immer im Vordergrund"
     },
@@ -252,7 +266,9 @@
       "desc": "Größe von Text, Kurvenkacheln und Kapseln auf der Taskleiste für alle vier Stile.",
       "small": "Klein",
       "medium": "Mittel",
-      "large": "Groß"
+      "large": "Groß",
+      "half": "Halb",
+      "quarter": "Viertel"
     },
     "opacity": {
       "title": "Deckkraft",
